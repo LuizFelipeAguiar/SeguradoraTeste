@@ -1,0 +1,23 @@
+
+      HTTP Requests                      HTTP Requests
+           |                                |
+           |                                |  
+           v                                v
++----------------------+        +----------------------+
+|  PropostaService API | ------> |  ContratacaoService  |
+|  (Recebe requisição, |   RabbitMQ Evento: Proposta    |
+|   salva no banco,    | <---- |  Aprovada)             |
+|   aprova proposta)   |        |  (Gera contratação,   |
++----------------------+        |   salva no banco)     |
+           |                                |
+           | Persistência                   | Persistência
+           v                                v
+   +------------------+               +------------------+
+   | Banco de Dados    |               | Banco de Dados    |
+   | Propostas         |               | Contratações      |
+   +------------------+               +------------------+
+
+RabbitMQ Broker (Mensageria)
+  +-----------------+
+  | Exchange / Queue|
+  +-----------------+

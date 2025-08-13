@@ -1,0 +1,18 @@
+# Build e pastas temporárias
+bin/
+obj/
+
+# Arquivos do Visual Studio
+*.user
+*.suo
+*.vs/
+
+# Configurações do VS Code
+.vscode/
+
+# MacOS
+.DS_Store
+
+# Pacotes NuGet
+*.nupkg
+*.snupkg
