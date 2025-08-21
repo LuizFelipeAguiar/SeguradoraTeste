@@ -1,29 +1,57 @@
-version: "3.9"
+version: '3.8'
+
 services:
   rabbitmq:
     image: rabbitmq:3-management
-    container_name: rabbitmq
     ports:
-      - "5672:5672"   # Porta para conexões de apps
-      - "15672:15672" # Porta para painel de controle web
+      - "5672:5672"
+      - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
 
   proposta-service:
-    build: ./PropostaService
-    depends_on:
-      - rabbitmq
+    build:
+      context: .
+      dockerfile: PropostaService.API/Dockerfile
+    ports:
+      - "5001:8080"
     environment:
-      - RABBITMQ_HOST=rabbitmq
-      - RABBITMQ_USER=guest
-      - RABBITMQ_PASS=guest
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__Port=5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
 
   contratacao-service:
-    build: ./ContratacaoService
-    depends_on:
-      - rabbitmq
+    build:
+      context: .
+      dockerfile: ContratacaoService.API/Dockerfile
+    ports:
+      - "5000:8080"  # 🔥 CORRIGIDO: de "5000:80" para "5000:8080"
     environment:
-      - RABBITMQ_HOST=rabbitmq
-      - RABBITMQ_USER=guest
-      - RABBITMQ_PASS=guest
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080  # 🔥 ADICIONADO: força porta 8080
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__Port=5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:  # 🔥 ADICIONADO: health check
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
